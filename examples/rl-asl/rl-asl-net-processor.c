@@ -41,7 +41,7 @@ void rl_asl_output()
     if (rl_asl_len == 0)
         return;
 
-    if (((linkaddr_t *)&RL_ASL_IP_BUF->dest) == NULL)
+    if (linkaddr_cmp(&RL_ASL_IP_BUF->dest, &linkaddr_null))
     {
         LOG_DBG("No destination address set\n");
         goto exit;

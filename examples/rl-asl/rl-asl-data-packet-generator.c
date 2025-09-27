@@ -73,7 +73,7 @@ void send_data_packet(void)
 
   print_raw_buffer((uint8_t *)RL_ASL_IP_BUF, rl_asl_len);
 
-  LOG_INFO("Sending data packet with sequence number %d and ASN %" PRIu64 "\n",
+  LOG_INFO("Sending data packet with sequence number %d and ASN %llu\n",
            seqnum, full_asn);
 
   rl_asl_ip_output(nxthop);
