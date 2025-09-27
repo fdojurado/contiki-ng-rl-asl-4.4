@@ -35,8 +35,8 @@
  * \author Simon Duquennoy <simonduq@sics.se>
  */
 
-#ifndef __ORCHESTRA_H__
-#define __ORCHESTRA_H__
+#ifndef ORCHESTRA_H_
+#define ORCHESTRA_H_
 
 #include "net/mac/tsch/tsch.h"
 #include "orchestra-conf.h"
@@ -48,13 +48,25 @@ struct orchestra_rule {
   int  (* select_packet)(uint16_t *slotframe, uint16_t *timeslot, uint16_t *channel_offset);
   void (* child_added)(const linkaddr_t *addr);
   void (* child_removed)(const linkaddr_t *addr);
-  const char *name;
+#if BUILD_WITH_RL_ASL
+  int  (* activate_rx_link)(void);
+  int  (* deactivate_rx_link)(void);
+#endif /* BUILD_WITH_RL_ASL */
+  void (* neighbor_updated)(const linkaddr_t *addr, uint8_t is_added);
+  void (* root_node_updated)(const linkaddr_t *addr, uint8_t is_added);
+  const char *const name;
+  const int16_t slotframe_size;
 };
 
-struct orchestra_rule eb_per_time_source;
-struct orchestra_rule unicast_per_neighbor_rpl_storing;
-struct orchestra_rule unicast_per_neighbor_rpl_ns;
-struct orchestra_rule default_common;
+extern struct orchestra_rule eb_per_time_source;
+extern struct orchestra_rule unicast_per_neighbor_rpl_storing;
+extern struct orchestra_rule unicast_per_neighbor_rpl_ns;
+extern struct orchestra_rule unicast_per_neighbor_link_based;
+extern struct orchestra_rule special_for_root;
+extern struct orchestra_rule default_common;
+#if BUILD_WITH_RL_ASL
+extern struct orchestra_rule unicast_rl_asl;
+#endif
 
 extern linkaddr_t orchestra_parent_linkaddr;
 extern int orchestra_parent_knows_us;
@@ -71,4 +83,18 @@ void orchestra_callback_child_added(const linkaddr_t *addr);
 /* Set with #define NETSTACK_CONF_ROUTING_NEIGHBOR_REMOVED_CALLBACK orchestra_callback_child_removed */
 void orchestra_callback_child_removed(const linkaddr_t *addr);
 
-#endif /* __ORCHESTRA_H__ */
+#if BUILD_WITH_RL_ASL
+/* Set with #define TSCH_CALLBACK_ACTIVATE_RX_LINK orchestra_callback_activate_rx_link */
+int orchestra_callback_activate_rx_link(void);
+/* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_LINK orchestra_callback_deactivate_rx_link */
+int orchestra_callback_deactivate_rx_link(void);
+#endif /* BUILD_WITH_RL_ASL */
+
+/* Returns nonzero if the root slotframe should be used to transmit to the specific address */
+uint8_t orchestra_is_root_schedule_active(const linkaddr_t *addr);
+/* Set with #define TSCH_CALLBACK_ROOT_NODE_UPDATED orchestra_callback_root_node_updated */
+void orchestra_callback_root_node_updated(const linkaddr_t *root, uint8_t is_added);
+/* Set with #define NETSTACK_CONF_DS6_NEIGHBOR_UPDATED_CALLBACK orchestra_callback_neighbor_updated */
+void orchestra_callback_neighbor_updated(const linkaddr_t *, uint8_t is_added);
+
+#endif /* ORCHESTRA_H_ */

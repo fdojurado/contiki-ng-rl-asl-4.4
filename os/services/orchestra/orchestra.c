@@ -48,8 +48,15 @@
 #include "net/routing/rpl-classic/rpl-private.h"
 #endif
 
-#define DEBUG DEBUG_PRINT
-#include "net/ipv6/uip-debug.h"
+#if BUILD_WITH_RL_ASL
+#include "rl-asl-packets.h"
+#include "rl-asl-buf.h"
+#endif /* BUILD_WITH_RL_ASL */
+
+
+#include "sys/log.h"
+#define LOG_MODULE "Orchestra"
+#define LOG_LEVEL  LOG_LEVEL_MAC
 
 /* A net-layer sniffer for packets sent and received */
 static void orchestra_packet_received(void);
@@ -69,6 +76,14 @@ const struct orchestra_rule *all_rules[] = ORCHESTRA_RULES;
 static void
 orchestra_packet_received(void)
 {
+#if BUILD_WITH_RL_ASL
+  /* Check if our parent just sent us a handshake */
+  if(rl_asl_buf_get_attr(RL_ASL_BUF_ATTR_NETWORK_ID) == RL_ASL_PROTO_HANDSHAKE_ACK
+     && !linkaddr_cmp(&orchestra_parent_linkaddr, &linkaddr_null)
+     && linkaddr_cmp(&orchestra_parent_linkaddr, packetbuf_addr(PACKETBUF_ADDR_SENDER))) {
+    orchestra_parent_knows_us = 1;
+  }
+#endif /* BUILD_WITH_RL_ASL */
 }
 /*---------------------------------------------------------------------------*/
 static void
@@ -77,8 +92,12 @@ orchestra_packet_sent(int mac_status)
   /* Check if our parent just ACKed a DAO */
   if(orchestra_parent_knows_us == 0
      && mac_status == MAC_TX_OK
+#if (ROUTING_CONF_RPL_CLASSIC || ROUTING_CONF_RPL_LITE)
      && packetbuf_attr(PACKETBUF_ATTR_NETWORK_ID) == UIP_PROTO_ICMP6
-     && packetbuf_attr(PACKETBUF_ATTR_CHANNEL) == (ICMP6_RPL << 8 | RPL_CODE_DAO)) {
+     && packetbuf_attr(PACKETBUF_ATTR_CHANNEL) == (ICMP6_RPL << 8 | RPL_CODE_DAO))
+#endif /* WITH_RL_ASL */
+  )
+    {
     if(!linkaddr_cmp(&orchestra_parent_linkaddr, &linkaddr_null)
        && linkaddr_cmp(&orchestra_parent_linkaddr, packetbuf_addr(PACKETBUF_ADDR_RECEIVER))) {
       orchestra_parent_knows_us = 1;
@@ -106,6 +125,50 @@ orchestra_callback_child_removed(const linkaddr_t *addr)
   for(i = 0; i < NUM_RULES; i++) {
     if(all_rules[i]->child_removed != NULL) {
       all_rules[i]->child_removed(addr);
+    }
+  }
+}
+/*---------------------------------------------------------------------------*/
+#if BUILD_WITH_RL_ASL
+int
+orchestra_callback_activate_rx_link(void)
+{
+  int i;
+  for(i = 0; i < NUM_RULES; i++) {
+    if(all_rules[i]->activate_rx_link != NULL) {
+      if(all_rules[i]->activate_rx_link()) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+#endif /* BUILD_WITH_RL_ASL */
+/*---------------------------------------------------------------------------*/
+#if BUILD_WITH_RL_ASL
+int
+orchestra_callback_deactivate_rx_link(void)
+{
+  int i;
+  for(i = 0; i < NUM_RULES; i++) {
+    if(all_rules[i]->deactivate_rx_link != NULL) {
+      if(all_rules[i]->deactivate_rx_link()) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+#endif /* BUILD_WITH_RL_ASL */
+/*---------------------------------------------------------------------------*/
+void
+orchestra_callback_neighbor_updated(const linkaddr_t *addr, uint8_t is_added)
+{
+  /* Notify all Orchestra rules that a neighbor was added or removed */
+  int i;
+  for(i = 0; i < NUM_RULES; i++) {
+    if(all_rules[i]->neighbor_updated != NULL) {
+      all_rules[i]->neighbor_updated(addr, is_added);
     }
   }
 }
@@ -162,6 +225,18 @@ orchestra_callback_new_time_source(const struct tsch_neighbor *old, const struct
 }
 /*---------------------------------------------------------------------------*/
 void
+orchestra_callback_root_node_updated(const linkaddr_t *root, uint8_t is_added)
+{
+  int i;
+
+  for(i = 0; i < NUM_RULES; i++) {
+    if(all_rules[i]->root_node_updated != NULL) {
+      all_rules[i]->root_node_updated(root, is_added);
+    }
+  }
+}
+/*---------------------------------------------------------------------------*/
+void
 orchestra_init(void)
 {
   int i;
@@ -171,10 +246,11 @@ orchestra_init(void)
   linkaddr_copy(&orchestra_parent_linkaddr, &linkaddr_null);
   /* Initialize all Orchestra rules */
   for(i = 0; i < NUM_RULES; i++) {
-    PRINTF("Orchestra: initializing rule %s (%u)\n", all_rules[i]->name, i);
+    LOG_INFO("Initializing rule %s (%u), size %d\n", all_rules[i]->name, i, all_rules[i]->slotframe_size);
     if(all_rules[i]->init != NULL) {
       all_rules[i]->init(i);
     }
   }
-  PRINTF("Orchestra: initialization done\n");
+  LOG_INFO("Initialization done\n");
 }
+/*---------------------------------------------------------------------------*/
