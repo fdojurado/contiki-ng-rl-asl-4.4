@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013, Hasso-Plattner-Institut.
+ * Copyright (c) 2014, Hasso-Plattner-Institut.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,10 +30,54 @@
  *
  */
 
-#ifndef CCM_STAR_PACKETBUF_H_
-#define CCM_STAR_PACKETBUF_H_
+/**
+ * \addtogroup llsec802154
+ * @{
+ *
+ * \file
+ *         Interface to anti-replay mechanisms.
+ * \author
+ *         Konrad Krentz <konrad.krentz@gmail.com>
+ */
 
-/*---------------------------------------------------------------------------*/
-void ccm_star_packetbuf_set_nonce(uint8_t *nonce, int forward);
+#ifndef ANTI_REPLAY_H
+#define ANTI_REPLAY_H
 
-#endif /* CCM_STAR_PACKETBUF_H_ */
+#include "contiki.h"
+#include <stdbool.h>
+
+struct anti_replay_info {
+  uint32_t last_broadcast_counter;
+  uint32_t last_unicast_counter;
+};
+
+/**
+ * \brief Sets the frame counter packetbuf attributes.
+ */
+void anti_replay_set_counter(void);
+
+/**
+ * \brief Gets the frame counter from packetbuf.
+ */
+uint32_t anti_replay_get_counter(void);
+
+/**
+ * \brief      Initializes the anti-replay information about the sender
+ * \param info Anti-replay information about the sender
+ */
+void anti_replay_init_info(struct anti_replay_info *info);
+
+/**
+ * \brief      Checks if received frame was replayed
+ * \param info Anti-replay information about the sender
+ */
+bool anti_replay_was_replayed(struct anti_replay_info *info);
+
+/**
+ * \brief Parses the frame counter to packetbuf attributes
+ */
+void anti_replay_parse_counter(const uint8_t *p);
+
+#endif /* ANTI_REPLAY_H */
+
+/** @} */
