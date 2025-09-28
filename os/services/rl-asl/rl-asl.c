@@ -73,7 +73,7 @@ static float rl_asl_compute_p(const uint64_t *curr_asn64)
         p_tx = clampf_local(p_tx, 0.0f, 1.0f);
         prod_no_tx *= (1.0f - p_tx);
 
-        LOG_DBG("Neighbor %02x:%02x elapsed=%u λ=%.1f var=%.1f sigma=%.2f phase=%.1f dist_nearest=%.1f p_tx=%.3f\n",
+        LOG_DBG("Neighbor %02x:%02x elapsed=%lu λ=%.1f var=%.1f sigma=%.2f phase=%.1f dist_nearest=%.1f p_tx=%.3f\n",
                 rl_asl_ds_nbr_get_addr(nbr)->u8[0],
                 rl_asl_ds_nbr_get_addr(nbr)->u8[1],
                 elapsed_asn,
@@ -149,7 +149,7 @@ void rl_asl_on_slot_outcome(uint32_t asn_low32, bool packet_received)
     //     actual_reward += REWARD_SUCCESS; // success bonus inside horizon
     // }
 
-    LOG_INFO("TRACE_OUTCOME,ASN=%u,ACTION=LISTEN,SUCCESS=%d\n",
+    LOG_INFO("TRACE_OUTCOME,ASN=%lu,ACTION=LISTEN,SUCCESS=%d\n",
              asn_low32, packet_received ? 1 : 0);
 
     int next_state = prev_state;
@@ -253,7 +253,7 @@ void rl_asl_check_skip_rx(const struct tsch_link *link, bool *skip_rx)
     rl_asl_q_table.action = chosen_action;
 
     /* Decision log (before outcome known) */
-    LOG_INFO("TRACE_ACTION,ASN=%u,ACTION=%s\n",
+    LOG_INFO("TRACE_ACTION,ASN=%lu,ACTION=%s\n",
              asn_low32,
              (chosen_action == RL_ASL_ACTION_SKIP_RX ? "SKIP" : "LISTEN"));
 
@@ -290,7 +290,7 @@ void rl_asl_check_skip_rx(const struct tsch_link *link, bool *skip_rx)
                 nbr->last_expected_asn += delta;
                 if (nbr->predicted_skips < 255)
                     nbr->predicted_skips++;
-                LOG_DBG("Neighbor %02x:%02x missed: elapsed=%u >= %.1f -> failure, last_expected_asn=%" PRIu64 "\n", rl_asl_ds_nbr_get_addr(nbr)->u8[0], rl_asl_ds_nbr_get_addr(nbr)->u8[1], elapsed_asn, missed_threshold, nbr->last_expected_asn);
+                LOG_DBG("Neighbor %02x:%02x missed: elapsed=%lu >= %.1f -> failure, last_expected_asn=%llu\n", rl_asl_ds_nbr_get_addr(nbr)->u8[0], rl_asl_ds_nbr_get_addr(nbr)->u8[1], elapsed_asn, missed_threshold, nbr->last_expected_asn);
             }
             else
             { /* near-TX check now uses dist_nearest (before OR after the expected multiple) */
@@ -315,7 +315,7 @@ void rl_asl_check_skip_rx(const struct tsch_link *link, bool *skip_rx)
             expected_reward += PENALTY_FAILURE;
             LOG_DBG("One or more neighbors (%d) missed -> apply failure penalty\n", terminal_count);
         }
-        LOG_INFO("TRACE_OUTCOME,ASN=%u,ACTION=SKIP,SUCCESS=%d\n", asn_low32, pkt ? 0 : 1);
+        LOG_INFO("TRACE_OUTCOME,ASN=%lu,ACTION=SKIP,SUCCESS=%d\n", asn_low32, pkt ? 0 : 1);
         rl_asl_q_learning_update(aggregated_state, chosen_action, expected_reward, aggregated_state);
         rl_asl_q_learning_step_done();
     }
