@@ -156,4 +156,3 @@ struct orchestra_rule eb_per_time_source = {
   "EB per time source",
   ORCHESTRA_EBSF_PERIOD,
 };
-/*---------------------------------------------------------------------------*/

@@ -90,4 +90,3 @@ struct orchestra_rule default_common = {
   "default common",
   ORCHESTRA_COMMON_SHARED_PERIOD,
 };
-/*---------------------------------------------------------------------------*/

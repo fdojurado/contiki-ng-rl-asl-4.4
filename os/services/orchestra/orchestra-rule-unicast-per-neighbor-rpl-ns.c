@@ -172,4 +172,3 @@ struct orchestra_rule unicast_per_neighbor_rpl_ns = {
   "unicast per neighbor non-storing",
   ORCHESTRA_UNICAST_PERIOD,
 };
-/*---------------------------------------------------------------------------*/

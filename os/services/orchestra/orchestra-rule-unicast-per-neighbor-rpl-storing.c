@@ -271,4 +271,3 @@ struct orchestra_rule unicast_per_neighbor_rpl_storing = {
 
 #endif /* UIP_MAX_ROUTES */
 #endif /* !WITH_RL_ASL_NET */
-/*---------------------------------------------------------------------------*/
