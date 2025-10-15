@@ -242,6 +242,7 @@ struct orchestra_rule unicast_per_neighbor_link_based_static = {
 #if BUILD_WITH_RL_ASL
     NULL,
     NULL,
+    NULL,
 #endif /* BUILD_WITH_RL_ASL */
     NULL,
     NULL,
