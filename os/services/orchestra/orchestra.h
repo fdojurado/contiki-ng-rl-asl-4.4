@@ -42,20 +42,19 @@
 #include "orchestra-conf.h"
 
 /* The structure of an Orchestra rule */
-struct orchestra_rule
-{
-  void (*init)(uint16_t slotframe_handle);
-  void (*new_time_source)(const struct tsch_neighbor *old, const struct tsch_neighbor *new);
-  int (*select_packet)(uint16_t *slotframe, uint16_t *timeslot, uint16_t *channel_offset);
-  void (*child_added)(const linkaddr_t *addr);
-  void (*child_removed)(const linkaddr_t *addr);
+struct orchestra_rule {
+  void (* init)(uint16_t slotframe_handle);
+  void (* new_time_source)(const struct tsch_neighbor *old, const struct tsch_neighbor *new);
+  int  (* select_packet)(uint16_t *slotframe, uint16_t *timeslot, uint16_t *channel_offset);
+  void (* child_added)(const linkaddr_t *addr);
+  void (* child_removed)(const linkaddr_t *addr);
 #if BUILD_WITH_RL_ASL
-  int (*activate_rx_link)(void);
-  int (*deactivate_rx_link)(void);
-  int (*deactivate_rx_parent_link)(const linkaddr_t *parent_addr);
+  int  (* activate_rx_link)(void);
+  int  (* deactivate_rx_link)(void);
+  int  (* deactivate_rx_parent_link)(const linkaddr_t *parent_addr);
 #endif /* BUILD_WITH_RL_ASL */
-  void (*neighbor_updated)(const linkaddr_t *addr, uint8_t is_added);
-  void (*root_node_updated)(const linkaddr_t *addr, uint8_t is_added);
+  void (* neighbor_updated)(const linkaddr_t *addr, uint8_t is_added);
+  void (* root_node_updated)(const linkaddr_t *addr, uint8_t is_added);
   const char *const name;
   const int16_t slotframe_size;
 };
@@ -71,7 +70,6 @@ extern struct orchestra_rule unicast_per_neighbor_link_based_static;
 #endif /* WITH_RL_ASL_NET */
 #if BUILD_WITH_RL_ASL
 extern struct orchestra_rule unicast_rl_asl;
-extern struct orchestra_rule rl_asl_link_based;
 extern struct orchestra_rule rl_asl_link_based;
 #endif
 #ifdef BUILD_WITH_PRIL
@@ -98,8 +96,6 @@ void orchestra_callback_child_removed(const linkaddr_t *addr);
 int orchestra_callback_activate_rx_link(void);
 /* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_LINK orchestra_callback_deactivate_rx_link */
 int orchestra_callback_deactivate_rx_link(void);
-/* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_PARENT_LINK orchestra_callback_deactivate_rx_parent_link */
-int orchestra_callback_deactivate_rx_parent_link(const linkaddr_t *parent_addr);
 /* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_PARENT_LINK orchestra_callback_deactivate_rx_parent_link */
 int orchestra_callback_deactivate_rx_parent_link(const linkaddr_t *parent_addr);
 #endif /* BUILD_WITH_RL_ASL */
