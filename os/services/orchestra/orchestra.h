@@ -72,6 +72,7 @@ extern struct orchestra_rule unicast_per_neighbor_link_based_static;
 #if BUILD_WITH_RL_ASL
 extern struct orchestra_rule unicast_rl_asl;
 extern struct orchestra_rule rl_asl_link_based;
+extern struct orchestra_rule rl_asl_link_based;
 #endif
 #ifdef BUILD_WITH_PRIL
 extern struct orchestra_rule pril_unicast_link_based;
@@ -97,6 +98,8 @@ void orchestra_callback_child_removed(const linkaddr_t *addr);
 int orchestra_callback_activate_rx_link(void);
 /* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_LINK orchestra_callback_deactivate_rx_link */
 int orchestra_callback_deactivate_rx_link(void);
+/* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_PARENT_LINK orchestra_callback_deactivate_rx_parent_link */
+int orchestra_callback_deactivate_rx_parent_link(const linkaddr_t *parent_addr);
 /* Set with #define TSCH_CALLBACK_DEACTIVATE_RX_PARENT_LINK orchestra_callback_deactivate_rx_parent_link */
 int orchestra_callback_deactivate_rx_parent_link(const linkaddr_t *parent_addr);
 #endif /* BUILD_WITH_RL_ASL */
