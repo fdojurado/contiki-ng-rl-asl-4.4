@@ -91,7 +91,12 @@ struct rl_asl_data_hdr
 {
     uint8_t payload_len; // Length of the payload
     uint8_t paddng;
-    uint16_t seqnum;    // Sequence number
+#ifdef BUILD_WITH_PRIL
+    int16_t sleep_end; // PRIL: Sleep information element (asn)
+    uint8_t timing_T_s;   // PRIL: Generation period in seconds
+    uint8_t paddng2;
+#endif                  /* BUILD_WITH_PRIL */
+    int16_t seqnum;    // Sequence number
     int16_t datachksum; // Checksum for the data
 } __attribute__((packed));
 

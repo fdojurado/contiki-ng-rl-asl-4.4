@@ -7,6 +7,14 @@
 #include "rl-asl-packets.h"
 #include "rl-asl-utils.h"
 #include "rl-asl-data-packet-processor.h"
+#if BUILD_WITH_RL_ASL
+#include "orchestra.h"
+#include "rl-asl-conf.h"
+#endif /* BUILD_WITH_RL_ASL */
+
+#ifdef BUILD_WITH_PRIL
+#include "pril.h"
+#endif /* BUILD_WITH_PRIL */
 
 #if BUILD_WITH_RL_ASL
 #include "rl-asl-handshake.h"
@@ -94,6 +102,13 @@ void rl_asl_callback_joining_network(void)
     if (!linkaddr_cmp(nxthop, &root_node_addr))
     {
         rl_asl_handshake_update_parent(nxthop);
+    }
+    else
+    {
+/* This is the root node, deactivate the rx link to the parent */
+#if BUILD_WITH_RL_ASL
+        TSCH_CALLBACK_DEACTIVATE_RX_PARENT_LINK(&root_node_addr);
+#endif /* BUILD_WITH_RL_ASL */
     }
 #endif /* BUILD_WITH_RL_ASL */
 }
@@ -227,13 +242,17 @@ data_input:
     LOG_DBG("Processing data packet from %02x:%02x to %02x:%02x\n",
             scr.u8[0], scr.u8[1], dest.u8[0], dest.u8[1]);
 
+#ifdef BUILD_WITH_PRIL
+    // If PRIL is enabled, notify the PRIL module about the received data packet
+    pril_data_packet_input(&scr, rl_asl_ip_htons(RL_ASL_DATA_BUF->seqnum), is_for_us);
+#else
     rl_asl_data_packet_input(&scr, rl_asl_ip_htons(RL_ASL_DATA_BUF->seqnum), is_for_us);
+#endif /* BUILD_WITH_PRIL */
 
     if (is_for_us)
         goto drop; // If it's for us, we don't forward it
 
-    LOG_DBG("Forwarding data packet to next hop %02x:%02x\n",
-            scr.u8[0], scr.u8[1]);
+    LOG_DBG("Forwarding data packet to next hop\n");
 
     goto send;
 

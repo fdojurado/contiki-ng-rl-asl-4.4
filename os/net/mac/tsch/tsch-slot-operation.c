@@ -61,6 +61,10 @@
 #include "rl-asl.h"
 #endif /* BUILD_WITH_RL_ASL */
 
+#if BUILD_WITH_PRIL
+#include "pril.h"
+#endif /* BUILD_WITH_PRIL */
+
 #include "sys/log.h"
 /* TSCH debug macros, i.e. to set LEDs or GPIOs on various TSCH
  * timeslot events */
@@ -771,6 +775,12 @@ PT_THREAD(tsch_tx_slot(struct pt *pt, struct rtimer *t))
     current_packet->transmissions++;
     current_packet->ret = mac_tx_status;
 
+  #ifdef BUILD_WITH_PRIL
+    if(current_packet->sent){
+      mac_call_sent_callback(current_packet->sent, NULL, current_packet->ret, current_packet->transmissions);
+    }
+  #endif /* BUILD_WITH_PRIL */
+
     /* Post TX: Update neighbor queue state */
     in_queue = tsch_queue_packet_sent(current_neighbor, current_packet, current_link, mac_tx_status);
 
@@ -1104,6 +1114,9 @@ PT_THREAD(tsch_slot_operation(struct rtimer *t, void *ptr))
       /* Reset drift correction */
       drift_correction = 0;
       is_drift_correction_used = 0;
+#ifdef BUILD_WITH_PRIL
+      SLOT_TICK_FOR_LINK(current_link);
+#endif /* BUILD_WITH_PRIL */
       /* Get a packet ready to be sent */
       current_packet = get_packet_and_neighbor_for_link(current_link, &current_neighbor);
       uint8_t do_skip_best_link = 0;
@@ -1140,20 +1153,31 @@ PT_THREAD(tsch_slot_operation(struct rtimer *t, void *ptr))
         /* Turn the radio on already here if configured so; necessary for radios with slow startup */
         tsch_radio_on(TSCH_RADIO_CMD_ON_START_OF_TIMESLOT);
         /* Decide whether it is a TX/RX/IDLE or OFF slot */
+#if BUILD_WITH_PRIL
+        bool skip_tx = false;
+        CHECK_SKIP_TX(current_link, &skip_tx);
+#endif /* BUILD_WITH_PRIL */
         /* Actual slot operation */
-        if(current_packet != NULL) {
+        if(current_packet != NULL
+#if BUILD_WITH_PRIL
+           && !skip_tx
+#endif /* BUILD_WITH_PRIL */
+           ) {
           /* We have something to transmit, do the following:
            * 1. send
            * 2. update_backoff_state(current_neighbor)
            * 3. post tx callback
            **/
+#if BUILD_WITH_PRIL
+          ATTACH_SLEEP_IF_LAST(current_link, current_packet);
+#endif /* BUILD_WITH_PRIL */
           static struct pt slot_tx_pt;
           PT_SPAWN(&slot_operation_pt, &slot_tx_pt, tsch_tx_slot(&slot_tx_pt, t));
         } else {
           /* Listen */
-#if BUILD_WITH_RL_ASL
+#if BUILD_WITH_RL_ASL || BUILD_WITH_PRIL
           bool skip_rx = false;
-          RL_ASL_CHECK_SKIP_RX(current_link, &skip_rx);
+          CHECK_SKIP_RX(current_link, &skip_rx);
           if (!skip_rx) {
             static struct pt slot_rx_pt;
             PT_SPAWN(&slot_operation_pt, &slot_rx_pt, tsch_rx_slot(&slot_rx_pt, t));
@@ -1166,7 +1190,7 @@ PT_THREAD(tsch_slot_operation(struct rtimer *t, void *ptr))
           //           current_link->slotframe_handle);
           //   );
           // }
-#else/* BUILD_WITH_RL_ASL */
+#else/* BUILD_WITH_RL_ASL || BUILD_WITH_PRIL */
           static struct pt slot_rx_pt;
           PT_SPAWN(&slot_operation_pt, &slot_rx_pt, tsch_rx_slot(&slot_rx_pt, t));
 #endif /* BUILD_WITH_RL_ASL */
