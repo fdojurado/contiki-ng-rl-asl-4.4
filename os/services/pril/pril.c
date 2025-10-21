@@ -38,7 +38,7 @@ static void pril_on_tx_noack(pril_nbr_t *nbr, const linkaddr_t *neighbor_addr)
         // Exceeded retries: per paper move to OFF (uncertain)
         nbr->tx_state = PRIL_STATE_OFF;
         nbr->retr_count = 0;
-        LOG_WARN("PRIL TX: sleep frame exceeded retries -> move TX to OFF (uncertain) for %02x:%02x\n",
+        LOG_DBG("PRIL TX: sleep frame exceeded retries -> move TX to OFF (uncertain) for %02x:%02x\n",
                  neighbor_addr->u8[0], neighbor_addr->u8[1]);
     }
     else
